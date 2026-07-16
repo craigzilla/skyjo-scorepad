@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Skyjo Scorepad</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="theme-color" content="#f4efe3" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#17161a" media="(prefers-color-scheme: dark)" />
+<style>
+  :root {
+    --ink: #1b1d24;
+    --ink-soft: #2a2d38;
+    --paper: #f4efe3;
+    --paper-soft: #ffffff;
+    --line: rgba(27, 29, 36, 0.14);
+    --text: #201f26;
+    --text-dim: #6b6a72;
+    --accent: #c8790f;
+    --accent-ink: #1b1d24;
+    --band-neg: #6b4fa0;
+    --band-zero: #2f8fbf;
+    --band-low: #3c9d5c;
+    --band-mid: #c99a1e;
+    --band-high: #c94b3f;
+    --win: #3c9d5c;
+    --danger: #c94b3f;
+    --shadow: 0 1px 2px rgba(27,29,36,0.06);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #ece7db;
+      --ink-soft: #d9d4c6;
+      --paper: #17161a;
+      --paper-soft: #201f25;
+      --line: rgba(236, 231, 219, 0.14);
+      --text: #ece7db;
+      --text-dim: #9a968b;
+      --accent: #e2a545;
+      --accent-ink: #1b1503;
+      --band-neg: #9d84cf;
+      --band-zero: #5cb3e0;
+      --band-low: #6cc48c;
+      --band-mid: #e2c15a;
+      --band-high: #e07a6d;
+      --win: #6cc48c;
+      --danger: #e07a6d;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #ece7db;
+    --ink-soft: #d9d4c6;
+    --paper: #17161a;
+    --paper-soft: #201f25;
+    --line: rgba(236, 231, 219, 0.14);
+    --text: #ece7db;
+    --text-dim: #9a968b;
+    --accent: #e2a545;
+    --accent-ink: #1b1503;
+    --band-neg: #9d84cf;
+    --band-zero: #5cb3e0;
+    --band-low: #6cc48c;
+    --band-mid: #e2c15a;
+    --band-high: #e07a6d;
+    --win: #6cc48c;
+    --danger: #e07a6d;
+    color-scheme: dark;
+  }
+
+  :root[data-theme="light"] {
+    --ink: #1b1d24;
+    --ink-soft: #2a2d38;
+    --paper: #f4efe3;
+    --paper-soft: #ffffff;
+    --line: rgba(27, 29, 36, 0.14);
+    --text: #201f26;
+    --text-dim: #6b6a72;
+    --accent: #c8790f;
+    --accent-ink: #1b1d24;
+    --band-neg: #6b4fa0;
+    --band-zero: #2f8fbf;
+    --band-low: #3c9d5c;
+    --band-mid: #c99a1e;
+    --band-high: #c94b3f;
+    --win: #3c9d5c;
+    --danger: #c94b3f;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body, .skyjo-app {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--text);
+  }
+
+  button, input {
+    touch-action: manipulation;
+  }
+
+  .skyjo-app {
+    min-height: 100dvh;
+    padding: calc(1.5rem + var(--safe-t)) calc(1rem + var(--safe-r)) calc(2.5rem + var(--safe-b)) calc(1rem + var(--safe-l));
+    display: flex;
+    justify-content: center;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .masthead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .masthead h1 {
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.5rem, 5.5vw, 2rem);
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .masthead p {
+    margin: 0.35rem 0 0;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+
+  .masthead-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--paper-soft);
+    font-size: 1.05rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .deck-chip {
+    display: flex;
+    gap: 4px;
+  }
+  .deck-chip span {
+    width: 20px;
+    height: 28px;
+    border-radius: 5px;
+    display: block;
+    box-shadow: var(--shadow);
+  }
+  .deck-chip span:nth-child(1) { background: var(--band-high); transform: rotate(-8deg); }
+  .deck-chip span:nth-child(2) { background: var(--band-mid); transform: translateY(-3px); }
+  .deck-chip span:nth-child(3) { background: var(--band-low); transform: rotate(8deg); }
+
+  .panel {
+    background: var(--paper-soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .setup {
+    padding: 1.1rem 1.1rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .setup-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .setup-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  .setup-row input[type="text"]:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    padding: 0.6rem 0.95rem;
+    min-height: 40px;
+    cursor: pointer;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .btn.ghost {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .btn.small {
+    padding: 0.4rem 0.65rem;
+    min-height: 34px;
+    font-size: 0.8rem;
+  }
+
+  .player-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+  }
+
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.5rem 0.35rem 0.45rem;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    font-size: 0.85rem;
+  }
+
+  .chip .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .chip button {
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0.25rem;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .empty-note {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-top: 0.85rem;
+  }
+
+  .board-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table.board {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    min-width: 100%;
+  }
+
+  table.board th, table.board td {
+    padding: 0.55rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  table.board th:first-child, table.board td:first-child {
+    text-align: left;
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    width: 2.2rem;
+    position: sticky;
+    left: 0;
+    background: var(--paper-soft);
+  }
+
+  table.board thead th {
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding-bottom: 0.65rem;
+    position: sticky;
+    top: 0;
+    background: var(--paper-soft);
+    z-index: 1;
+  }
+
+  .player-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .player-head .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .score-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  table.board input.score-input {
+    width: 3.1rem;
+    text-align: center;
+    padding: 0.45rem 0.2rem;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.board input.score-input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .scan-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+  .scan-btn:disabled {
+    opacity: 0.5;
+  }
+  .scan-btn.busy {
+    animation: pulse 1s infinite ease-in-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scan-btn.busy { animation: none; }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  tr.total-row td {
+    border-bottom: none;
+    border-top: 2px solid var(--ink);
+    font-weight: 800;
+    font-size: 1rem;
+    padding-top: 0.75rem;
+  }
+
+  tr.total-row td:first-child {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+
+  .lead-pill {
+    display: inline-block;
+    margin-top: 0.2rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--win);
+  }
+
+  .add-round-row {
+    padding: 0.85rem 1rem;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .add-round-row .hint {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .board-panel {
+    margin-top: 1.1rem;
+  }
+
+  .winner-banner {
+    margin-top: 1.1rem;
+    padding: 1.1rem 1.1rem;
+    border-radius: 14px;
+    background: var(--win);
+    color: var(--accent-ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .winner-banner strong {
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    font-size: 1.1rem;
+  }
+
+  .winner-banner[hidden] {
+    display: none;
+  }
+
+  .legend {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-top: 1.4rem;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .legend .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .footer-actions .hint {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Settings panel */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 0;
+  }
+  @media (min-width: 560px) {
+    .overlay { align-items: center; }
+  }
+  .overlay[hidden] { display: none; }
+
+  .settings-sheet {
+    background: var(--paper-soft);
+    width: 100%;
+    max-width: 480px;
+    border-radius: 16px 16px 0 0;
+    padding: 1.25rem 1.25rem calc(1.5rem + var(--safe-b));
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.2);
+  }
+  @media (min-width: 560px) {
+    .settings-sheet { border-radius: 16px; padding: 1.5rem; }
+  }
+
+  .settings-sheet h2 {
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    font-size: 1.15rem;
+    margin: 0 0 0.35rem;
+  }
+
+  .settings-sheet p.desc {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin: 0 0 1rem;
+    line-height: 1.4;
+  }
+
+  .settings-sheet label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+
+  .settings-sheet input[type="password"],
+  .settings-sheet input[type="text"] {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 16px;
+    margin-bottom: 0.9rem;
+  }
+
+  .settings-sheet .row {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .settings-status {
+    font-size: 0.78rem;
+    margin: -0.5rem 0 0.9rem;
+    color: var(--win);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.25rem + var(--safe-b));
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    max-width: calc(100vw - 2rem);
+    z-index: 60;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .toast[hidden] { display: none; }
+
+  @media (max-width: 380px) {
+    .deck-chip { display: none; }
+    table.board input.score-input { width: 2.7rem; }
+  }
+</style>
+</head>
+<body>
+
+
+<div class="skyjo-app">
+  <div class="sheet">
+    <div class="masthead">
+      <div>
+        <h1>Skyjo Scorepad</h1>
+        <p>Enter each round&rsquo;s points, or scan the table &mdash; totals add up automatically.</p>
+      </div>
+      <div class="masthead-right">
+        <div class="deck-chip" aria-hidden="true"><span></span><span></span><span></span></div>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="panel setup">
+      <form id="addPlayerForm" class="setup-row">
+        <label for="playerNameInput" class="visually-hidden">Player name</label>
+        <input type="text" id="playerNameInput" placeholder="Add a player&hellip;" maxlength="18" autocomplete="off" />
+        <button type="submit" class="btn">Add</button>
+      </form>
+      <div class="player-chips" id="playerChips"></div>
+      <p class="empty-note" id="emptyNote">Add at least two players to start a game.</p>
+    </div>
+
+    <div class="panel board-panel" id="boardPanel" hidden>
+      <div class="board-wrap">
+        <table class="board" id="boardTable">
+          <thead>
+            <tr id="headRow">
+              <th scope="col">Rd</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+          <tfoot>
+            <tr class="total-row" id="totalRow">
+              <td>Total</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="add-round-row">
+        <button class="btn" id="addRoundBtn" type="button">+ Add round</button>
+        <button class="btn ghost small" id="undoRoundBtn" type="button">Undo last round</button>
+        <span class="hint" id="roundHint">Type a total, or tap 📷 to scan that player&rsquo;s revealed cards.</span>
+      </div>
+    </div>
+
+    <div class="winner-banner" id="winnerBanner" hidden>
+      <span>🏆 <strong id="winnerName"></strong> wins with the lowest total.</span>
+      <button class="btn" id="newGameBtn" type="button">New game</button>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot" style="background:var(--band-neg)"></i>&minus;2&ndash;&minus;1</span>
+      <span><i class="dot" style="background:var(--band-zero)"></i>0</span>
+      <span><i class="dot" style="background:var(--band-low)"></i>1&ndash;4</span>
+      <span><i class="dot" style="background:var(--band-mid)"></i>5&ndash;8</span>
+      <span><i class="dot" style="background:var(--band-high)"></i>9&ndash;12</span>
+    </div>
+
+    <div class="footer-actions">
+      <span class="hint" id="apiKeyHint"></span>
+      <button class="btn ghost small" id="resetAllBtn" type="button">Reset everything</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="settings-sheet">
+    <h2>Card scanner</h2>
+    <p class="desc">To read card totals from a photo, the app sends the image directly from your phone to Anthropic&rsquo;s Claude API using your own API key. The key is stored only in this browser (never on a server) and is only used when you tap the 📷 button.</p>
+    <div id="settingsStatus" class="settings-status" hidden></div>
+    <label for="apiKeyInput">Anthropic API key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+    <div class="row">
+      <button class="btn ghost small" id="clearKeyBtn" type="button">Clear key</button>
+      <button class="btn ghost small" id="closeSettingsBtn" type="button">Close</button>
+      <button class="btn small" id="saveKeyBtn" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="cameraInput" accept="image/*" capture="environment" class="visually-hidden" />
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'skyjo-scorepad-v1';
+  var API_KEY_STORAGE = 'skyjo-scorepad-anthropic-key';
+  var END_SCORE = 100;
+  var BAND_COLORS = ['var(--band-neg)', 'var(--band-zero)', 'var(--band-low)', 'var(--band-mid)', 'var(--band-high)'];
+  var SCAN_PROMPT = "These are Skyjo playing cards, revealed face-up after a round. Each card shows a single number from -2 to 12 printed in its corner. Add up the values of every visible card in the photo and reply with ONLY the total as a single integer (e.g. \"37\" or \"-4\") - no words, no explanation, no punctuation.";
+
+  var state = loadState();
+  var toastTimer = null;
+  var pendingScan = null; // { round, playerId, button }
+
+  var playerNameInput = document.getElementById('playerNameInput');
+  var addPlayerForm = document.getElementById('addPlayerForm');
+  var playerChips = document.getElementById('playerChips');
+  var emptyNote = document.getElementById('emptyNote');
+  var boardPanel = document.getElementById('boardPanel');
+  var headRow = document.getElementById('headRow');
+  var boardBody = document.getElementById('boardBody');
+  var totalRow = document.getElementById('totalRow');
+  var addRoundBtn = document.getElementById('addRoundBtn');
+  var undoRoundBtn = document.getElementById('undoRoundBtn');
+  var winnerBanner = document.getElementById('winnerBanner');
+  var winnerName = document.getElementById('winnerName');
+  var newGameBtn = document.getElementById('newGameBtn');
+  var resetAllBtn = document.getElementById('resetAllBtn');
+  var apiKeyHint = document.getElementById('apiKeyHint');
+
+  var settingsBtn = document.getElementById('settingsBtn');
+  var settingsOverlay = document.getElementById('settingsOverlay');
+  var apiKeyInput = document.getElementById('apiKeyInput');
+  var settingsStatus = document.getElementById('settingsStatus');
+  var saveKeyBtn = document.getElementById('saveKeyBtn');
+  var clearKeyBtn = document.getElementById('clearKeyBtn');
+  var closeSettingsBtn = document.getElementById('closeSettingsBtn');
+  var cameraInput = document.getElementById('cameraInput');
+  var toast = document.getElementById('toast');
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { players: [], rounds: [], nextId: 1 };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function getApiKey() {
+    try { return localStorage.getItem(API_KEY_STORAGE) || ''; } catch (e) { return ''; }
+  }
+
+  function setApiKey(key) {
+    try {
+      if (key) localStorage.setItem(API_KEY_STORAGE, key);
+      else localStorage.removeItem(API_KEY_STORAGE);
+    } catch (e) {}
+    updateApiKeyHint();
+  }
+
+  function updateApiKeyHint() {
+    apiKeyHint.textContent = getApiKey() ? 'Card scanner: key saved' : 'Card scanner: no key set';
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.hidden = true; }, 4200);
+  }
+
+  function openSettings() {
+    apiKeyInput.value = getApiKey();
+    settingsStatus.hidden = true;
+    settingsOverlay.hidden = false;
+    setTimeout(function () { apiKeyInput.focus(); }, 50);
+  }
+
+  function closeSettings() {
+    settingsOverlay.hidden = true;
+  }
+
+  function colorFor(index) {
+    return BAND_COLORS[index % BAND_COLORS.length];
+  }
+
+  function totals() {
+    var sums = {};
+    state.players.forEach(function (p) { sums[p.id] = 0; });
+    state.rounds.forEach(function (round) {
+      state.players.forEach(function (p) {
+        var v = round[p.id];
+        if (typeof v === 'number' && !isNaN(v)) sums[p.id] += v;
+      });
+    });
+    return sums;
+  }
+
+  function gameOver() {
+    var sums = totals();
+    return state.players.some(function (p) { return sums[p.id] >= END_SCORE; });
+  }
+
+  function leaderId(sums) {
+    if (!state.players.length) return null;
+    var best = null;
+    state.players.forEach(function (p) {
+      if (best === null || sums[p.id] < sums[best]) best = p.id;
+    });
+    return best;
+  }
+
+  function addPlayer(name) {
+    name = name.trim();
+    if (!name) return;
+    state.players.push({ id: state.nextId++, name: name });
+    saveState();
+    render();
+  }
+
+  function removePlayer(id) {
+    state.players = state.players.filter(function (p) { return p.id !== id; });
+    state.rounds.forEach(function (round) { delete round[id]; });
+    saveState();
+    render();
+  }
+
+  function addRound() {
+    if (!state.players.length) return;
+    var round = {};
+    state.players.forEach(function (p) { round[p.id] = null; });
+    state.rounds.push(round);
+    saveState();
+    render(true);
+  }
+
+  function undoRound() {
+    state.rounds.pop();
+    saveState();
+    render();
+  }
+
+  function newGame() {
+    state.rounds = [];
+    saveState();
+    render();
+  }
+
+  function resetAll() {
+    state = { players: [], rounds: [], nextId: 1 };
+    saveState();
+    render();
+  }
+
+  function render(focusLatest) {
+    var hasPlayers = state.players.length >= 2;
+    emptyNote.hidden = hasPlayers;
+    boardPanel.hidden = !hasPlayers;
+
+    playerChips.innerHTML = '';
+    state.players.forEach(function (p, i) {
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = colorFor(i);
+      var label = document.createElement('span');
+      label.textContent = p.name;
+      var removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.textContent = '×';
+      removeBtn.setAttribute('aria-label', 'Remove ' + p.name);
+      removeBtn.addEventListener('click', function () { removePlayer(p.id); });
+      chip.appendChild(dot);
+      chip.appendChild(label);
+      chip.appendChild(removeBtn);
+      playerChips.appendChild(chip);
+    });
+
+    if (!hasPlayers) return;
+
+    var sums = totals();
+    var over = gameOver();
+    var lead = leaderId(sums);
+
+    headRow.innerHTML = '<th scope="col">Rd</th>';
+    state.players.forEach(function (p, i) {
+      var th = document.createElement('th');
+      th.scope = 'col';
+      var head = document.createElement('span');
+      head.className = 'player-head';
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = colorFor(i);
+      head.appendChild(dot);
+      head.appendChild(document.createTextNode(p.name));
+      th.appendChild(head);
+      headRow.appendChild(th);
+    });
+
+    boardBody.innerHTML = '';
+    state.rounds.forEach(function (round, ri) {
+      var tr = document.createElement('tr');
+      var rowNum = document.createElement('td');
+      rowNum.textContent = ri + 1;
+      tr.appendChild(rowNum);
+      state.players.forEach(function (p) {
+        var td = document.createElement('td');
+        var cell = document.createElement('div');
+        cell.className = 'score-cell';
+
+        var input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.className = 'score-input';
+        input.setAttribute('aria-label', p.name + ' round ' + (ri + 1) + ' score');
+        input.value = round[p.id] === null || round[p.id] === undefined ? '' : round[p.id];
+        input.dataset.round = ri;
+        input.dataset.player = p.id;
+        if (over) input.disabled = true;
+        input.addEventListener('input', function () {
+          var val = input.value === '' ? null : parseInt(input.value, 10);
+          round[p.id] = isNaN(val) ? null : val;
+          saveState();
+          renderTotalsOnly();
+        });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            var inputs = Array.prototype.slice.call(document.querySelectorAll('.score-input'));
+            var idx = inputs.indexOf(input);
+            if (idx > -1 && idx < inputs.length - 1) {
+              inputs[idx + 1].focus();
+            } else if (!gameOver()) {
+              addRound();
+            }
+          }
+        });
+
+        var scanBtn = document.createElement('button');
+        scanBtn.type = 'button';
+        scanBtn.className = 'scan-btn';
+        scanBtn.textContent = '📷';
+        scanBtn.setAttribute('aria-label', 'Scan ' + p.name + '’s cards for round ' + (ri + 1));
+        if (over) scanBtn.disabled = true;
+        scanBtn.addEventListener('click', function () {
+          startScan(round, p.id, scanBtn, input);
+        });
+
+        cell.appendChild(input);
+        cell.appendChild(scanBtn);
+        td.appendChild(cell);
+        tr.appendChild(td);
+      });
+      boardBody.appendChild(tr);
+    });
+
+    renderTotalsOnly();
+
+    if (focusLatest) {
+      var latestInputs = document.querySelectorAll('.score-input[data-round="' + (state.rounds.length - 1) + '"]');
+      if (latestInputs.length) latestInputs[0].focus();
+    }
+  }
+
+  function applyGameOverState(over, lead) {
+    addRoundBtn.disabled = over;
+    undoRoundBtn.disabled = state.rounds.length === 0;
+    winnerBanner.hidden = !over;
+    if (over) {
+      var winner = state.players.find(function (p) { return p.id === lead; });
+      winnerName.textContent = winner ? winner.name : '';
+    }
+    document.querySelectorAll('.score-input, .scan-btn').forEach(function (el) {
+      el.disabled = over;
+    });
+  }
+
+  function renderTotalsOnly() {
+    var sums = totals();
+    var lead = leaderId(sums);
+    var over = gameOver();
+    applyGameOverState(over, lead);
+    totalRow.innerHTML = '<td>Total</td>';
+    state.players.forEach(function (p) {
+      var td = document.createElement('td');
+      var num = document.createElement('div');
+      num.textContent = sums[p.id];
+      td.appendChild(num);
+      if (p.id === lead && !over) {
+        var pill = document.createElement('div');
+        pill.className = 'lead-pill';
+        pill.textContent = 'Leading';
+        td.appendChild(pill);
+      }
+      if (sums[p.id] >= END_SCORE) {
+        td.style.color = 'var(--danger)';
+      }
+      totalRow.appendChild(td);
+    });
+  }
+
+  function fileToBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = reader.result;
+        var comma = result.indexOf(',');
+        resolve(result.slice(comma + 1));
+      };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function startScan(round, playerId, button, input) {
+    var apiKey = getApiKey();
+    if (!apiKey) {
+      openSettings();
+      showToast('Add your Anthropic API key first to scan cards.');
+      return;
+    }
+    pendingScan = { round: round, playerId: playerId, button: button, input: input };
+    cameraInput.value = '';
+    cameraInput.click();
+  }
+
+  function runScan(file) {
+    var scan = pendingScan;
+    pendingScan = null;
+    if (!scan) return;
+    var apiKey = getApiKey();
+    scan.button.disabled = true;
+    scan.button.classList.add('busy');
+
+    fileToBase64(file).then(function (base64) {
+      var mediaType = file.type && file.type.indexOf('image/') === 0 ? file.type : 'image/jpeg';
+      return fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-4-8',
+          max_tokens: 50,
+          output_config: { effort: 'low' },
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+              { type: 'text', text: SCAN_PROMPT }
+            ]
+          }]
+        })
+      });
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return null; }).then(function (body) {
+          var msg = body && body.error && body.error.message ? body.error.message : ('HTTP ' + res.status);
+          throw new Error(msg);
+        });
+      }
+      return res.json();
+    }).then(function (data) {
+      var text = (data.content || []).map(function (b) { return b.text || ''; }).join('').trim();
+      var match = text.match(/-?\d+/);
+      if (!match) throw new Error('Could not read a total from the photo. Enter it manually.');
+      var n = parseInt(match[0], 10);
+      scan.round[scan.playerId] = n;
+      scan.input.value = n;
+      saveState();
+      renderTotalsOnly();
+    }).catch(function (err) {
+      showToast(err.message || 'Scan failed — enter the total manually.');
+    }).finally(function () {
+      scan.button.disabled = gameOver();
+      scan.button.classList.remove('busy');
+    });
+  }
+
+  addPlayerForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    addPlayer(playerNameInput.value);
+    playerNameInput.value = '';
+    playerNameInput.focus();
+  });
+
+  addRoundBtn.addEventListener('click', addRound);
+  undoRoundBtn.addEventListener('click', undoRound);
+  newGameBtn.addEventListener('click', newGame);
+  resetAllBtn.addEventListener('click', function () {
+    if (confirm('Clear all players and scores?')) resetAll();
+  });
+
+  settingsBtn.addEventListener('click', openSettings);
+  closeSettingsBtn.addEventListener('click', closeSettings);
+  settingsOverlay.addEventListener('click', function (e) {
+    if (e.target === settingsOverlay) closeSettings();
+  });
+  saveKeyBtn.addEventListener('click', function () {
+    setApiKey(apiKeyInput.value.trim());
+    settingsStatus.textContent = 'Saved.';
+    settingsStatus.hidden = false;
+  });
+  clearKeyBtn.addEventListener('click', function () {
+    apiKeyInput.value = '';
+    setApiKey('');
+    settingsStatus.textContent = 'Key cleared.';
+    settingsStatus.hidden = false;
+  });
+
+  cameraInput.addEventListener('change', function () {
+    var file = cameraInput.files && cameraInput.files[0];
+    if (file) runScan(file);
+    else pendingScan = null;
+  });
+
+  updateApiKeyHint();
+  render();
+})();
+</script>
+
+</body>
+</html>
