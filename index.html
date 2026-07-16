@@ -588,6 +588,7 @@
     max-width: calc(100vw - 2rem);
     z-index: 60;
     box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    cursor: pointer;
   }
   .toast[hidden] { display: none; }
 
@@ -691,7 +692,18 @@
   var API_KEY_STORAGE = 'skyjo-scorepad-anthropic-key';
   var END_SCORE = 100;
   var BAND_COLORS = ['var(--band-neg)', 'var(--band-zero)', 'var(--band-low)', 'var(--band-mid)', 'var(--band-high)'];
-  var SCAN_PROMPT = "These are Skyjo playing cards, revealed face-up after a round. Each card shows a single number from -2 to 12 printed in its corner. Add up the values of every visible card in the photo and reply with ONLY the total as a single integer (e.g. \"37\" or \"-4\") - no words, no explanation, no punctuation.";
+  var SCAN_PROMPT = "This photo shows revealed Skyjo cards after a round. Each card has one printed number from -2 to 12, and its background color is a strong hint for which range that number falls in: purple/violet cards are -2 or -1, blue cards are 0, green cards are 1-4, yellow cards are 5-8, and red/orange cards are 9-12. Look at every individual card in the photo one at a time, left to right, top to bottom - do not skip cards that are angled, partially cut off, or in shadow. If a printed digit is hard to read, use the card's color to narrow it down to the right range before deciding. List the value of every single card you can see as a JSON array of integers, one entry per card - do not sum them yourself.";
+  var CARD_SCHEMA = {
+    type: 'object',
+    properties: {
+      cards: {
+        type: 'array',
+        items: { type: 'integer' }
+      }
+    },
+    required: ['cards'],
+    additionalProperties: false
+  };
 
   var state = loadState();
   var toastTimer = null;
@@ -722,6 +734,10 @@
   var closeSettingsBtn = document.getElementById('closeSettingsBtn');
   var cameraInput = document.getElementById('cameraInput');
   var toast = document.getElementById('toast');
+  toast.addEventListener('click', function () {
+    toast.hidden = true;
+    if (toastTimer) clearTimeout(toastTimer);
+  });
 
   function loadState() {
     try {
@@ -755,7 +771,8 @@
     toast.textContent = message;
     toast.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.hidden = true; }, 4200);
+    var duration = Math.min(3200 + message.length * 55, 10000);
+    toastTimer = setTimeout(function () { toast.hidden = true; }, duration);
   }
 
   function openSettings() {
@@ -1034,8 +1051,11 @@
         },
         body: JSON.stringify({
           model: 'claude-opus-4-8',
-          max_tokens: 50,
-          output_config: { effort: 'low' },
+          max_tokens: 500,
+          output_config: {
+            effort: 'medium',
+            format: { type: 'json_schema', schema: CARD_SCHEMA }
+          },
           messages: [{
             role: 'user',
             content: [
@@ -1055,13 +1075,18 @@
       return res.json();
     }).then(function (data) {
       var text = (data.content || []).map(function (b) { return b.text || ''; }).join('').trim();
-      var match = text.match(/-?\d+/);
-      if (!match) throw new Error('Could not read a total from the photo. Enter it manually.');
-      var n = parseInt(match[0], 10);
+      var parsed;
+      try { parsed = JSON.parse(text); } catch (e) {
+        throw new Error('Could not read the cards in that photo. Enter the total manually.');
+      }
+      var cards = Array.isArray(parsed.cards) ? parsed.cards.filter(function (v) { return typeof v === 'number' && !isNaN(v); }) : [];
+      if (!cards.length) throw new Error('Could not find any cards in that photo. Try again with better lighting.');
+      var n = cards.reduce(function (sum, v) { return sum + v; }, 0);
       scan.round[scan.playerId] = n;
       scan.input.value = n;
       saveState();
       renderTotalsOnly();
+      showToast('Detected ' + cards.length + ' card' + (cards.length === 1 ? '' : 's') + ': ' + cards.join(', ') + '  →  total ' + n + '. Check it against the table and adjust if needed.');
     }).catch(function (err) {
       showToast(err.message || 'Scan failed — enter the total manually.');
     }).finally(function () {
