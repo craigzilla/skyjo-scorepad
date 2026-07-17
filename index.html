@@ -394,18 +394,50 @@
     50% { opacity: 1; }
   }
 
-  tr.total-row td {
-    border-bottom: none;
-    border-top: 2px solid var(--ink);
-    font-weight: 800;
-    font-size: 1rem;
-    padding-top: 0.75rem;
+  .standings-panel {
+    padding: 0.3rem 1.1rem;
+    margin-bottom: 1.1rem;
   }
 
-  tr.total-row td:first-child {
-    color: var(--text);
-    font-weight: 700;
-    font-size: 0.78rem;
+  .standing-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .standing-row:last-child {
+    border-bottom: none;
+  }
+
+  .standing-row .player-head {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .standing-row .player-head .dot {
+    width: 11px;
+    height: 11px;
+  }
+
+  .standing-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .standing-total {
+    font-weight: 800;
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .standing-total.over {
+    color: var(--danger);
   }
 
   .lead-pill {
@@ -624,6 +656,10 @@
       <p class="empty-note" id="emptyNote">Add at least two players to start a game.</p>
     </div>
 
+    <div class="panel standings-panel" id="standingsPanel" hidden>
+      <div class="standings-list" id="standingsList"></div>
+    </div>
+
     <div class="panel board-panel" id="boardPanel" hidden>
       <div class="board-wrap">
         <table class="board" id="boardTable">
@@ -633,11 +669,6 @@
             </tr>
           </thead>
           <tbody id="boardBody"></tbody>
-          <tfoot>
-            <tr class="total-row" id="totalRow">
-              <td>Total</td>
-            </tr>
-          </tfoot>
         </table>
       </div>
       <div class="add-round-row">
@@ -713,10 +744,11 @@
   var addPlayerForm = document.getElementById('addPlayerForm');
   var playerChips = document.getElementById('playerChips');
   var emptyNote = document.getElementById('emptyNote');
+  var standingsPanel = document.getElementById('standingsPanel');
+  var standingsList = document.getElementById('standingsList');
   var boardPanel = document.getElementById('boardPanel');
   var headRow = document.getElementById('headRow');
   var boardBody = document.getElementById('boardBody');
-  var totalRow = document.getElementById('totalRow');
   var addRoundBtn = document.getElementById('addRoundBtn');
   var undoRoundBtn = document.getElementById('undoRoundBtn');
   var winnerBanner = document.getElementById('winnerBanner');
@@ -862,6 +894,7 @@
     var hasPlayers = state.players.length >= 2;
     emptyNote.hidden = hasPlayers;
     boardPanel.hidden = !hasPlayers;
+    standingsPanel.hidden = !hasPlayers;
 
     playerChips.innerHTML = '';
     state.players.forEach(function (p, i) {
@@ -987,22 +1020,38 @@
     var lead = leaderId(sums);
     var over = gameOver();
     applyGameOverState(over, lead);
-    totalRow.innerHTML = '<td>Total</td>';
-    state.players.forEach(function (p) {
-      var td = document.createElement('td');
-      var num = document.createElement('div');
-      num.textContent = sums[p.id];
-      td.appendChild(num);
+
+    var ranked = state.players.slice().sort(function (a, b) { return sums[a.id] - sums[b.id]; });
+    standingsList.innerHTML = '';
+    ranked.forEach(function (p) {
+      var colorIndex = state.players.indexOf(p);
+      var row = document.createElement('div');
+      row.className = 'standing-row';
+
+      var head = document.createElement('span');
+      head.className = 'player-head';
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = colorFor(colorIndex);
+      head.appendChild(dot);
+      head.appendChild(document.createTextNode(p.name));
+
+      var right = document.createElement('span');
+      right.className = 'standing-right';
+      var total = document.createElement('span');
+      total.className = 'standing-total' + (sums[p.id] >= END_SCORE ? ' over' : '');
+      total.textContent = sums[p.id];
+      right.appendChild(total);
       if (p.id === lead && !over) {
-        var pill = document.createElement('div');
+        var pill = document.createElement('span');
         pill.className = 'lead-pill';
         pill.textContent = 'Leading';
-        td.appendChild(pill);
+        right.appendChild(pill);
       }
-      if (sums[p.id] >= END_SCORE) {
-        td.style.color = 'var(--danger)';
-      }
-      totalRow.appendChild(td);
+
+      row.appendChild(head);
+      row.appendChild(right);
+      standingsList.appendChild(row);
     });
   }
 
