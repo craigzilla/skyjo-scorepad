@@ -348,10 +348,10 @@
     gap: 0.3rem;
   }
 
-  table.board input.score-input {
-    width: 3.1rem;
+  .score-input {
+    width: 4.2rem;
     text-align: center;
-    padding: 0.45rem 0.2rem;
+    padding: 0.5rem 0.3rem;
     border-radius: 7px;
     border: 1px solid var(--line);
     background: var(--paper);
@@ -360,7 +360,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  table.board input.score-input:focus {
+  table.board .score-input {
+    width: 3.1rem;
+  }
+
+  .score-input:focus {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
@@ -394,60 +398,103 @@
     50% { opacity: 1; }
   }
 
-  .standings-panel {
-    padding: 0.3rem 1.1rem;
-    margin-bottom: 1.1rem;
+  .start-btn {
+    width: 100%;
+    margin-top: 0.9rem;
   }
 
-  .standing-row {
+  .round-toolbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.9rem 1.1rem 0.2rem;
+    flex-wrap: wrap;
+  }
+
+  .round-label {
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+
+  .round-toolbar .btn {
+    font-size: 0.75rem;
+  }
+
+  .player-rows {
+    padding: 0 1.1rem;
+  }
+
+  .player-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.8rem 0;
+    padding: 0.9rem 0;
     border-bottom: 1px solid var(--line);
   }
 
-  .standing-row:last-child {
+  .player-row:last-child {
     border-bottom: none;
   }
 
-  .standing-row .player-head {
-    font-size: 1rem;
+  .player-row .player-head {
+    font-size: 1.02rem;
     font-weight: 600;
   }
 
-  .standing-row .player-head .dot {
-    width: 11px;
-    height: 11px;
+  .player-row .player-head .dot {
+    width: 12px;
+    height: 12px;
   }
 
-  .standing-right {
+  .player-right {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    gap: 0.3rem;
     flex-shrink: 0;
   }
 
-  .standing-total {
+  .player-total {
     font-weight: 800;
     font-size: 1.3rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }
 
-  .standing-total.over {
+  .player-total.over {
     color: var(--danger);
+  }
+
+  .pill-slot:empty {
+    display: none;
   }
 
   .lead-pill {
     display: inline-block;
-    margin-top: 0.2rem;
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--win);
+  }
+
+  .player-entry-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .history-toggle-row {
+    padding: 0.6rem 1.1rem 0;
+  }
+
+  .history-wrap {
+    margin: 0.7rem 1.1rem 0;
+    border-top: 1px dashed var(--line);
+    padding-top: 0.6rem;
   }
 
   .add-round-row {
@@ -467,8 +514,9 @@
     order: 3;
   }
 
-  .board-panel {
+  .players-panel {
     margin-top: 1.1rem;
+    padding-bottom: 0.3rem;
   }
 
   .winner-banner {
@@ -626,7 +674,8 @@
 
   @media (max-width: 380px) {
     .deck-chip { display: none; }
-    table.board input.score-input { width: 2.7rem; }
+    .score-input { width: 3.6rem; }
+    table.board .score-input { width: 2.7rem; }
   }
 </style>
 </head>
@@ -646,7 +695,7 @@
       </div>
     </div>
 
-    <div class="panel setup">
+    <div class="panel setup" id="setupPanel">
       <form id="addPlayerForm" class="setup-row">
         <label for="playerNameInput" class="visually-hidden">Player name</label>
         <input type="text" id="playerNameInput" placeholder="Add a player&hellip;" maxlength="18" autocomplete="off" />
@@ -654,25 +703,32 @@
       </form>
       <div class="player-chips" id="playerChips"></div>
       <p class="empty-note" id="emptyNote">Add at least two players to start a game.</p>
+      <button class="btn start-btn" id="startGameBtn" type="button" hidden>Start game</button>
     </div>
 
-    <div class="panel standings-panel" id="standingsPanel" hidden>
-      <div class="standings-list" id="standingsList"></div>
-    </div>
-
-    <div class="panel board-panel" id="boardPanel" hidden>
-      <div class="board-wrap">
-        <table class="board" id="boardTable">
-          <thead>
-            <tr id="headRow">
-              <th scope="col">Rd</th>
-            </tr>
-          </thead>
-          <tbody id="boardBody"></tbody>
-        </table>
+    <div class="panel players-panel" id="playersPanel" hidden>
+      <div class="round-toolbar">
+        <span class="round-label" id="roundLabel">Round 1</span>
+        <button class="btn ghost small" id="toggleHistoryBtn" type="button" hidden>Show past rounds</button>
       </div>
+
+      <div class="player-rows" id="playerRows"></div>
+
+      <div class="history-wrap" id="historyWrap" hidden>
+        <div class="board-wrap">
+          <table class="board" id="historyTable">
+            <thead>
+              <tr id="historyHeadRow">
+                <th scope="col">Rd</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="add-round-row">
-        <button class="btn" id="addRoundBtn" type="button">+ Add round</button>
+        <button class="btn" id="addRoundBtn" type="button">Next round</button>
         <button class="btn ghost small" id="undoRoundBtn" type="button">Undo last round</button>
         <span class="hint" id="roundHint">Type a total, or tap 📷 to scan that player&rsquo;s revealed cards.</span>
       </div>
@@ -744,11 +800,15 @@
   var addPlayerForm = document.getElementById('addPlayerForm');
   var playerChips = document.getElementById('playerChips');
   var emptyNote = document.getElementById('emptyNote');
-  var standingsPanel = document.getElementById('standingsPanel');
-  var standingsList = document.getElementById('standingsList');
-  var boardPanel = document.getElementById('boardPanel');
-  var headRow = document.getElementById('headRow');
-  var boardBody = document.getElementById('boardBody');
+  var setupPanel = document.getElementById('setupPanel');
+  var startGameBtn = document.getElementById('startGameBtn');
+  var playersPanel = document.getElementById('playersPanel');
+  var roundLabel = document.getElementById('roundLabel');
+  var toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+  var playerRows = document.getElementById('playerRows');
+  var historyWrap = document.getElementById('historyWrap');
+  var historyHeadRow = document.getElementById('historyHeadRow');
+  var historyBody = document.getElementById('historyBody');
   var addRoundBtn = document.getElementById('addRoundBtn');
   var undoRoundBtn = document.getElementById('undoRoundBtn');
   var winnerBanner = document.getElementById('winnerBanner');
@@ -756,6 +816,8 @@
   var newGameBtn = document.getElementById('newGameBtn');
   var resetAllBtn = document.getElementById('resetAllBtn');
   var apiKeyHint = document.getElementById('apiKeyHint');
+  var historyExpanded = false;
+  var rowRefs = {};
 
   var settingsBtn = document.getElementById('settingsBtn');
   var settingsOverlay = document.getElementById('settingsOverlay');
@@ -774,9 +836,13 @@
   function loadState() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (typeof parsed.started !== 'boolean') parsed.started = parsed.rounds.length > 0;
+        return parsed;
+      }
     } catch (e) {}
-    return { players: [], rounds: [], nextId: 1 };
+    return { players: [], rounds: [], nextId: 1, started: false };
   }
 
   function saveState() {
@@ -863,29 +929,44 @@
     render();
   }
 
-  function addRound() {
-    if (!state.players.length) return;
+  function makeBlankRound() {
     var round = {};
     state.players.forEach(function (p) { round[p.id] = null; });
-    state.rounds.push(round);
+    return round;
+  }
+
+  function addRound() {
+    if (!state.players.length) return;
+    state.rounds.push(makeBlankRound());
     saveState();
     render(true);
   }
 
   function undoRound() {
+    if (state.rounds.length <= 1) return;
     state.rounds.pop();
     saveState();
     render();
   }
 
-  function newGame() {
-    state.rounds = [];
+  function startGame() {
+    if (state.players.length < 2) return;
+    state.started = true;
+    if (!state.rounds.length) state.rounds.push(makeBlankRound());
     saveState();
-    render();
+    render(true);
+  }
+
+  function newGame() {
+    state.rounds = [makeBlankRound()];
+    historyExpanded = false;
+    saveState();
+    render(true);
   }
 
   function resetAll() {
-    state = { players: [], rounds: [], nextId: 1 };
+    state = { players: [], rounds: [], nextId: 1, started: false };
+    historyExpanded = false;
     saveState();
     render();
   }
@@ -893,8 +974,8 @@
   function render(focusLatest) {
     var hasPlayers = state.players.length >= 2;
     emptyNote.hidden = hasPlayers;
-    boardPanel.hidden = !hasPlayers;
-    standingsPanel.hidden = !hasPlayers;
+    setupPanel.hidden = state.started;
+    startGameBtn.hidden = !hasPlayers || state.started;
 
     playerChips.innerHTML = '';
     state.players.forEach(function (p, i) {
@@ -916,13 +997,148 @@
       playerChips.appendChild(chip);
     });
 
-    if (!hasPlayers) return;
+    playersPanel.hidden = !(hasPlayers && state.started);
+    if (!hasPlayers || !state.started) return;
 
-    var sums = totals();
+    renderRound(focusLatest);
+  }
+
+  function renderRound(focusLatest) {
+    if (!state.rounds.length) state.rounds.push(makeBlankRound());
+    var currentIndex = state.rounds.length - 1;
+    var current = state.rounds[currentIndex];
+    roundLabel.textContent = 'Round ' + (currentIndex + 1);
+
     var over = gameOver();
-    var lead = leaderId(sums);
+    rowRefs = {};
+    playerRows.innerHTML = '';
+    var firstInput = null;
 
-    headRow.innerHTML = '<th scope="col">Rd</th>';
+    state.players.forEach(function (p, i) {
+      var row = document.createElement('div');
+      row.className = 'player-row';
+
+      var head = document.createElement('span');
+      head.className = 'player-head';
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = colorFor(i);
+      head.appendChild(dot);
+      head.appendChild(document.createTextNode(p.name));
+
+      var right = document.createElement('div');
+      right.className = 'player-right';
+
+      var total = document.createElement('span');
+      total.className = 'player-total';
+
+      var pillSlot = document.createElement('span');
+      pillSlot.className = 'pill-slot';
+
+      var entryLine = document.createElement('div');
+      entryLine.className = 'player-entry-line';
+
+      var input = document.createElement('input');
+      input.type = 'number';
+      input.inputMode = 'numeric';
+      input.className = 'score-input current-round-input';
+      input.setAttribute('aria-label', p.name + ' round ' + (currentIndex + 1) + ' score');
+      input.value = current[p.id] === null || current[p.id] === undefined ? '' : current[p.id];
+      input.disabled = over;
+      input.addEventListener('input', function () {
+        var val = input.value === '' ? null : parseInt(input.value, 10);
+        current[p.id] = isNaN(val) ? null : val;
+        saveState();
+        updateTotalsDisplay();
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var inputs = Array.prototype.slice.call(document.querySelectorAll('.current-round-input'));
+          var idx = inputs.indexOf(input);
+          if (idx > -1 && idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+          } else if (!gameOver()) {
+            addRound();
+          }
+        }
+      });
+      if (i === 0) firstInput = input;
+
+      var scanBtn = document.createElement('button');
+      scanBtn.type = 'button';
+      scanBtn.className = 'scan-btn';
+      scanBtn.textContent = '📷';
+      scanBtn.setAttribute('aria-label', 'Scan ' + p.name + '’s cards for round ' + (currentIndex + 1));
+      scanBtn.disabled = over;
+      scanBtn.addEventListener('click', function () {
+        startScan(current, p.id, scanBtn, input);
+      });
+
+      entryLine.appendChild(input);
+      entryLine.appendChild(scanBtn);
+      right.appendChild(total);
+      right.appendChild(pillSlot);
+      right.appendChild(entryLine);
+      row.appendChild(head);
+      row.appendChild(right);
+      playerRows.appendChild(row);
+
+      rowRefs[p.id] = { total: total, pillSlot: pillSlot };
+    });
+
+    updateTotalsDisplay();
+    renderHistory();
+
+    if (focusLatest && firstInput) firstInput.focus();
+  }
+
+  function updateTotalsDisplay() {
+    var sums = totals();
+    var lead = leaderId(sums);
+    var over = gameOver();
+    applyGameOverState(over, lead);
+
+    state.players.forEach(function (p) {
+      var refs = rowRefs[p.id];
+      if (!refs) return;
+      refs.total.textContent = sums[p.id];
+      refs.total.classList.toggle('over', sums[p.id] >= END_SCORE);
+      refs.pillSlot.innerHTML = '';
+      if (p.id === lead && !over) {
+        var pill = document.createElement('span');
+        pill.className = 'lead-pill';
+        pill.textContent = 'Leading';
+        refs.pillSlot.appendChild(pill);
+      }
+    });
+  }
+
+  function applyGameOverState(over, lead) {
+    addRoundBtn.disabled = over;
+    undoRoundBtn.disabled = over || state.rounds.length <= 1;
+    winnerBanner.hidden = !over;
+    if (over) {
+      var winner = state.players.find(function (p) { return p.id === lead; });
+      winnerName.textContent = winner ? winner.name : '';
+    }
+    document.querySelectorAll('.score-input, .scan-btn').forEach(function (el) {
+      el.disabled = over;
+    });
+  }
+
+  function renderHistory() {
+    var priorRounds = state.rounds.slice(0, -1);
+    toggleHistoryBtn.hidden = priorRounds.length === 0;
+    toggleHistoryBtn.textContent = historyExpanded
+      ? 'Hide past rounds'
+      : 'Show past rounds (' + priorRounds.length + ')';
+
+    if (priorRounds.length === 0) historyExpanded = false;
+    historyWrap.hidden = !historyExpanded;
+    if (!historyExpanded) return;
+
+    historyHeadRow.innerHTML = '<th scope="col">Rd</th>';
     state.players.forEach(function (p, i) {
       var th = document.createElement('th');
       th.scope = 'col';
@@ -934,11 +1150,11 @@
       head.appendChild(dot);
       head.appendChild(document.createTextNode(p.name));
       th.appendChild(head);
-      headRow.appendChild(th);
+      historyHeadRow.appendChild(th);
     });
 
-    boardBody.innerHTML = '';
-    state.rounds.forEach(function (round, ri) {
+    historyBody.innerHTML = '';
+    priorRounds.forEach(function (round, ri) {
       var tr = document.createElement('tr');
       var rowNum = document.createElement('td');
       rowNum.textContent = ri + 1;
@@ -954,26 +1170,11 @@
         input.className = 'score-input';
         input.setAttribute('aria-label', p.name + ' round ' + (ri + 1) + ' score');
         input.value = round[p.id] === null || round[p.id] === undefined ? '' : round[p.id];
-        input.dataset.round = ri;
-        input.dataset.player = p.id;
-        if (over) input.disabled = true;
         input.addEventListener('input', function () {
           var val = input.value === '' ? null : parseInt(input.value, 10);
           round[p.id] = isNaN(val) ? null : val;
           saveState();
-          renderTotalsOnly();
-        });
-        input.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            var inputs = Array.prototype.slice.call(document.querySelectorAll('.score-input'));
-            var idx = inputs.indexOf(input);
-            if (idx > -1 && idx < inputs.length - 1) {
-              inputs[idx + 1].focus();
-            } else if (!gameOver()) {
-              addRound();
-            }
-          }
+          updateTotalsDisplay();
         });
 
         var scanBtn = document.createElement('button');
@@ -981,7 +1182,6 @@
         scanBtn.className = 'scan-btn';
         scanBtn.textContent = '📷';
         scanBtn.setAttribute('aria-label', 'Scan ' + p.name + '’s cards for round ' + (ri + 1));
-        if (over) scanBtn.disabled = true;
         scanBtn.addEventListener('click', function () {
           startScan(round, p.id, scanBtn, input);
         });
@@ -991,67 +1191,7 @@
         td.appendChild(cell);
         tr.appendChild(td);
       });
-      boardBody.appendChild(tr);
-    });
-
-    renderTotalsOnly();
-
-    if (focusLatest) {
-      var latestInputs = document.querySelectorAll('.score-input[data-round="' + (state.rounds.length - 1) + '"]');
-      if (latestInputs.length) latestInputs[0].focus();
-    }
-  }
-
-  function applyGameOverState(over, lead) {
-    addRoundBtn.disabled = over;
-    undoRoundBtn.disabled = state.rounds.length === 0;
-    winnerBanner.hidden = !over;
-    if (over) {
-      var winner = state.players.find(function (p) { return p.id === lead; });
-      winnerName.textContent = winner ? winner.name : '';
-    }
-    document.querySelectorAll('.score-input, .scan-btn').forEach(function (el) {
-      el.disabled = over;
-    });
-  }
-
-  function renderTotalsOnly() {
-    var sums = totals();
-    var lead = leaderId(sums);
-    var over = gameOver();
-    applyGameOverState(over, lead);
-
-    var ranked = state.players.slice().sort(function (a, b) { return sums[a.id] - sums[b.id]; });
-    standingsList.innerHTML = '';
-    ranked.forEach(function (p) {
-      var colorIndex = state.players.indexOf(p);
-      var row = document.createElement('div');
-      row.className = 'standing-row';
-
-      var head = document.createElement('span');
-      head.className = 'player-head';
-      var dot = document.createElement('i');
-      dot.className = 'dot';
-      dot.style.background = colorFor(colorIndex);
-      head.appendChild(dot);
-      head.appendChild(document.createTextNode(p.name));
-
-      var right = document.createElement('span');
-      right.className = 'standing-right';
-      var total = document.createElement('span');
-      total.className = 'standing-total' + (sums[p.id] >= END_SCORE ? ' over' : '');
-      total.textContent = sums[p.id];
-      right.appendChild(total);
-      if (p.id === lead && !over) {
-        var pill = document.createElement('span');
-        pill.className = 'lead-pill';
-        pill.textContent = 'Leading';
-        right.appendChild(pill);
-      }
-
-      row.appendChild(head);
-      row.appendChild(right);
-      standingsList.appendChild(row);
+      historyBody.appendChild(tr);
     });
   }
 
@@ -1134,7 +1274,7 @@
       scan.round[scan.playerId] = n;
       scan.input.value = n;
       saveState();
-      renderTotalsOnly();
+      updateTotalsDisplay();
       showToast('Detected ' + cards.length + ' card' + (cards.length === 1 ? '' : 's') + ': ' + cards.join(', ') + '  →  total ' + n + '. Check it against the table and adjust if needed.');
     }).catch(function (err) {
       showToast(err.message || 'Scan failed — enter the total manually.');
@@ -1151,11 +1291,16 @@
     playerNameInput.focus();
   });
 
+  startGameBtn.addEventListener('click', startGame);
   addRoundBtn.addEventListener('click', addRound);
   undoRoundBtn.addEventListener('click', undoRound);
   newGameBtn.addEventListener('click', newGame);
   resetAllBtn.addEventListener('click', function () {
     if (confirm('Clear all players and scores?')) resetAll();
+  });
+  toggleHistoryBtn.addEventListener('click', function () {
+    historyExpanded = !historyExpanded;
+    renderHistory();
   });
 
   settingsBtn.addEventListener('click', openSettings);
