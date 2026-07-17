@@ -230,6 +230,11 @@
     color: var(--accent-ink);
   }
   .btn:active { transform: translateY(1px); }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .btn:disabled:active { transform: none; }
   .btn:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -573,6 +578,16 @@
     order: 3;
   }
 
+  .add-round-row .hint.warn {
+    color: var(--danger);
+    font-weight: 600;
+    order: 2;
+  }
+
+  .add-round-row .hint.warn[hidden] {
+    display: none;
+  }
+
   .players-panel {
     margin-top: 1.1rem;
     padding-bottom: 0.3rem;
@@ -789,6 +804,7 @@
       <div class="add-round-row">
         <button class="btn" id="addRoundBtn" type="button">Next round</button>
         <button class="btn ghost small" id="undoRoundBtn" type="button">Undo last round</button>
+        <span class="hint warn" id="enderWarning" hidden>Tap END on whoever ended this round before continuing.</span>
         <span class="hint" id="roundHint">Type a total, tap 📷 to scan cards, or tap END on whoever ended the round &mdash; lowest score there is halved, otherwise it&rsquo;s doubled.</span>
       </div>
     </div>
@@ -870,6 +886,7 @@
   var historyBody = document.getElementById('historyBody');
   var addRoundBtn = document.getElementById('addRoundBtn');
   var undoRoundBtn = document.getElementById('undoRoundBtn');
+  var enderWarning = document.getElementById('enderWarning');
   var winnerBanner = document.getElementById('winnerBanner');
   var winnerName = document.getElementById('winnerName');
   var newGameBtn = document.getElementById('newGameBtn');
@@ -1016,6 +1033,7 @@
 
   function addRound() {
     if (!state.players.length) return;
+    if (state.rounds.length > 0 && !hasCurrentEnder()) return;
     state.rounds.push(makeBlankRound());
     saveState();
     render(true);
@@ -1154,7 +1172,7 @@
           var idx = inputs.indexOf(input);
           if (idx > -1 && idx < inputs.length - 1) {
             inputs[idx + 1].focus();
-          } else if (!gameOver()) {
+          } else if (!gameOver() && hasCurrentEnder()) {
             addRound();
           }
         }
@@ -1226,9 +1244,16 @@
     });
   }
 
+  function hasCurrentEnder() {
+    var current = state.rounds[state.rounds.length - 1];
+    return !!(current && current.enderId !== null && current.enderId !== undefined);
+  }
+
   function applyGameOverState(over, lead) {
-    addRoundBtn.disabled = over;
+    var enderSet = hasCurrentEnder();
+    addRoundBtn.disabled = over || !enderSet;
     undoRoundBtn.disabled = over || state.rounds.length <= 1;
+    enderWarning.hidden = over || enderSet;
     winnerBanner.hidden = !over;
     if (over) {
       var winner = state.players.find(function (p) { return p.id === lead; });
