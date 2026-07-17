@@ -487,6 +487,65 @@
     gap: 0.4rem;
   }
 
+  .player-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .ender-btn {
+    min-width: 42px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--text-dim);
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0 0.3rem;
+    line-height: 1;
+  }
+
+  .ender-btn.active {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .ender-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  table.board .ender-btn {
+    min-width: 34px;
+    height: 26px;
+    font-size: 0.55rem;
+  }
+
+  .ender-note {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    max-width: 9rem;
+    text-align: right;
+  }
+
+  .ender-note:empty {
+    display: none;
+  }
+
+  .ender-note.small {
+    font-size: 0.62rem;
+    max-width: 4.5rem;
+  }
+
   .history-toggle-row {
     padding: 0.6rem 1.1rem 0;
   }
@@ -730,7 +789,7 @@
       <div class="add-round-row">
         <button class="btn" id="addRoundBtn" type="button">Next round</button>
         <button class="btn ghost small" id="undoRoundBtn" type="button">Undo last round</button>
-        <span class="hint" id="roundHint">Type a total, or tap 📷 to scan that player&rsquo;s revealed cards.</span>
+        <span class="hint" id="roundHint">Type a total, tap 📷 to scan cards, or tap END on whoever ended the round &mdash; lowest score there is halved, otherwise it&rsquo;s doubled.</span>
       </div>
     </div>
 
@@ -888,13 +947,33 @@
     return BAND_COLORS[index % BAND_COLORS.length];
   }
 
+  function roundMin(round) {
+    var min = null;
+    state.players.forEach(function (p) {
+      var v = round[p.id];
+      if (typeof v === 'number' && !isNaN(v)) {
+        if (min === null || v < min) min = v;
+      }
+    });
+    return min;
+  }
+
+  function effectiveRoundScore(round, playerId) {
+    var raw = round[playerId];
+    if (typeof raw !== 'number' || isNaN(raw)) return null;
+    if (round.enderId !== playerId) return raw;
+    var min = roundMin(round);
+    if (min === null) return raw;
+    return raw === min ? Math.round(raw / 2) : raw * 2;
+  }
+
   function totals() {
     var sums = {};
     state.players.forEach(function (p) { sums[p.id] = 0; });
     state.rounds.forEach(function (round) {
       state.players.forEach(function (p) {
-        var v = round[p.id];
-        if (typeof v === 'number' && !isNaN(v)) sums[p.id] += v;
+        var eff = effectiveRoundScore(round, p.id);
+        if (eff !== null) sums[p.id] += eff;
       });
     });
     return sums;
@@ -930,7 +1009,7 @@
   }
 
   function makeBlankRound() {
-    var round = {};
+    var round = { enderId: null };
     state.players.forEach(function (p) { round[p.id] = null; });
     return round;
   }
@@ -1018,6 +1097,20 @@
       var row = document.createElement('div');
       row.className = 'player-row';
 
+      var left = document.createElement('div');
+      left.className = 'player-left';
+
+      var enderBtn = document.createElement('button');
+      enderBtn.type = 'button';
+      enderBtn.className = 'ender-btn';
+      enderBtn.textContent = 'END';
+      enderBtn.disabled = over;
+      enderBtn.addEventListener('click', function () {
+        current.enderId = (current.enderId === p.id) ? null : p.id;
+        saveState();
+        updateTotalsDisplay();
+      });
+
       var head = document.createElement('span');
       head.className = 'player-head';
       var dot = document.createElement('i');
@@ -1034,6 +1127,9 @@
 
       var pillSlot = document.createElement('span');
       pillSlot.className = 'pill-slot';
+
+      var enderNote = document.createElement('div');
+      enderNote.className = 'ender-note';
 
       var entryLine = document.createElement('div');
       entryLine.className = 'player-entry-line';
@@ -1080,11 +1176,14 @@
       right.appendChild(total);
       right.appendChild(pillSlot);
       right.appendChild(entryLine);
-      row.appendChild(head);
+      right.appendChild(enderNote);
+      left.appendChild(enderBtn);
+      left.appendChild(head);
+      row.appendChild(left);
       row.appendChild(right);
       playerRows.appendChild(row);
 
-      rowRefs[p.id] = { total: total, pillSlot: pillSlot };
+      rowRefs[p.id] = { total: total, pillSlot: pillSlot, enderBtn: enderBtn, enderNote: enderNote };
     });
 
     updateTotalsDisplay();
@@ -1098,6 +1197,7 @@
     var lead = leaderId(sums);
     var over = gameOver();
     applyGameOverState(over, lead);
+    var current = state.rounds[state.rounds.length - 1];
 
     state.players.forEach(function (p) {
       var refs = rowRefs[p.id];
@@ -1111,6 +1211,18 @@
         pill.textContent = 'Leading';
         refs.pillSlot.appendChild(pill);
       }
+
+      var isEnder = current && current.enderId === p.id;
+      refs.enderBtn.classList.toggle('active', isEnder);
+      refs.enderBtn.setAttribute('aria-label', (isEnder ? 'Unmark' : 'Mark') + ' ' + p.name + ' as the player who ended this round');
+      refs.enderNote.textContent = '';
+      if (current) {
+        var raw = current[p.id];
+        var eff = effectiveRoundScore(current, p.id);
+        if (isEnder && eff !== null && eff !== raw) {
+          refs.enderNote.textContent = eff < raw ? ('Ended with the lowest — halved to ' + eff) : ('Ended without the lowest — doubled to ' + eff);
+        }
+      }
     });
   }
 
@@ -1122,7 +1234,7 @@
       var winner = state.players.find(function (p) { return p.id === lead; });
       winnerName.textContent = winner ? winner.name : '';
     }
-    document.querySelectorAll('.score-input, .scan-btn').forEach(function (el) {
+    document.querySelectorAll('.score-input, .scan-btn, .ender-btn').forEach(function (el) {
       el.disabled = over;
     });
   }
@@ -1164,6 +1276,19 @@
         var cell = document.createElement('div');
         cell.className = 'score-cell';
 
+        var isEnder = round.enderId === p.id;
+        var enderBtn = document.createElement('button');
+        enderBtn.type = 'button';
+        enderBtn.className = 'ender-btn' + (isEnder ? ' active' : '');
+        enderBtn.textContent = 'END';
+        enderBtn.setAttribute('aria-label', (isEnder ? 'Unmark' : 'Mark') + ' ' + p.name + ' as the player who ended round ' + (ri + 1));
+        enderBtn.addEventListener('click', function () {
+          round.enderId = (round.enderId === p.id) ? null : p.id;
+          saveState();
+          renderHistory();
+          updateTotalsDisplay();
+        });
+
         var input = document.createElement('input');
         input.type = 'number';
         input.inputMode = 'numeric';
@@ -1186,8 +1311,18 @@
           startScan(round, p.id, scanBtn, input);
         });
 
+        var note = document.createElement('div');
+        note.className = 'ender-note small';
+        var rawVal = round[p.id];
+        var effVal = effectiveRoundScore(round, p.id);
+        if (isEnder && effVal !== null && effVal !== rawVal) {
+          note.textContent = effVal < rawVal ? ('halved to ' + effVal) : ('doubled to ' + effVal);
+        }
+
+        cell.appendChild(enderBtn);
         cell.appendChild(input);
         cell.appendChild(scanBtn);
+        cell.appendChild(note);
         td.appendChild(cell);
         tr.appendChild(td);
       });
